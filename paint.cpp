@@ -87,7 +87,79 @@ void scale(Picture& img) {
     resize(img, new_dim_w, new_dim_h);
 }
 
+void red(Picture& img) {
+    int y = 0;
+    while (y < img.H) {
+        int x = 0;
+        while (x < img.W) {
+            img.pic[y][x][1] = 0; // green
+            img.pic[y][x][2] = 0; // blue
+            x++;
+        }
+        y++;
+    }
+}
 
+void grey(Picture& img) {
+    int y = 0, x = 0, avg;
+    while (y < img.H) {
+        x = 0;
+        while (x < img.W) {
+            avg = (img.pic[y][x][0] + img.pic[y][x][1] + img.pic[y][x][2]) / 3;
+            img.pic[y][x][0] = avg;
+            img.pic[y][x][1] = avg;
+            img.pic[y][x][2] = avg;
+            x++;
+        }
+        y++;
+    }
+}
+
+void mirror(Picture& img) {
+    int y = 0;
+    while (y < img.H) {
+        int x = 0;
+        while (x < img.W) {
+            copy_pic[y][x][0] = img.pic[y][x][0];
+            copy_pic[y][x][1] = img.pic[y][x][1];
+            copy_pic[y][x][2] = img.pic[y][x][2];
+            x++;
+        }
+        y++;
+    }
+
+    y = 0;
+    while (y < img.H) {
+        int destination_x = 0;
+        int source_x = img.W - 1;
+
+        while (source_x >= 0) {
+            img.pic[y][destination_x][0] = copy_pic[y][source_x][0];
+            img.pic[y][destination_x][1] = copy_pic[y][source_x][1];
+            img.pic[y][destination_x][2] = copy_pic[y][source_x][2];
+
+            destination_x++;
+            source_x--;
+        }
+        y++;
+    }
+}
+
+void border(Picture& img) {
+    int thickness = 5, y = 0, x = 0;
+    while (y < img.H) {
+        x = 0;
+        while (x < img.W) {
+            if ((y < thickness || y >= img.H - thickness) || (x < thickness || x >= img.W - thickness)) {
+                img.pic[y][x][0] = 0;
+                img.pic[y][x][1] = 0;
+                img.pic[y][x][2] = 0;
+            }
+            x++;
+        }
+        y++;
+    }
+}
 
 
 
