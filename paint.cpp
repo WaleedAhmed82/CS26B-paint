@@ -146,7 +146,9 @@ void mirror(Picture& img) {
 }
 
 void border(Picture& img) {
-    int thickness = 5, y = 0, x = 0;
+    int thickness, y = 0, x = 0;
+    cout << "Enter the border thickness" << endl;
+    cin >> thickness;
     while (y < img.H) {
         x = 0;
         while (x < img.W) {
@@ -157,6 +159,90 @@ void border(Picture& img) {
             }
             x++;
         }
+        y++;
+    }
+}
+/*
+
+void border(Picture &img) {
+    int top, bottom, left, right, thickness;
+    int step_out = 0;
+    cout << "Enter the thickness";
+    cin >> thickness;
+    while (step_out < thickness) {
+        top = top - 1;
+        bottom = bottom + 1;
+        left = left - 1;
+        right = right + 1;
+
+        int r = top;    
+        while (r <= bottom) {
+            int c = left;
+            while (c <= right) {
+                if (r == top || r == bottom || c == left || c == right) {
+                    img.pic[r][c][0] = 0;
+                    img.pic[r][c][1] = 0;
+                    img.pic[r][c][2] = 0;
+                }
+                c++;
+            }
+            r++;
+        }
+        step_out++;
+    }
+}
+*/
+
+
+int read_number() {
+    int number;
+    cin >> number;
+    return number;
+}
+
+void rectangle(Picture& img, int start_x, int start_y, int end_x, int end_y) {
+
+    int left = start_x;
+    int right = end_x;
+    int top = start_y;
+    int bottom = end_y;
+
+    // Make sure left is smaller than right
+    if (left > right) {
+        int temp = left;
+        left = right;
+        right = temp;
+    }
+
+    // Make sure top is smaller than bottom
+    if (top > bottom) {
+        int temp = top;
+        top = bottom;
+        bottom = temp;
+    }
+
+    // Check that the rectangle is inside the picture
+    if (left < 0 || top < 0 || right >= img.W || bottom >= img.H) {
+        cout << "Keep the rectangle inside the picture." << endl;
+        return;
+    }
+
+    int y = top;
+
+    while (y <= bottom) {
+        int x = left;
+
+        while (x <= right) {
+
+            if (y == top || y == bottom || x == left || x == right) {
+                img.pic[y][x][0] = 0;
+                img.pic[y][x][1] = 0;
+                img.pic[y][x][2] = 0;
+            }
+
+            x++;
+        }
+
         y++;
     }
 }
