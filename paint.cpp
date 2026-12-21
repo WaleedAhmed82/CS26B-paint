@@ -1,6 +1,7 @@
     #include "picture.h"
     #include "helper.h"
     #include <iostream>
+    #include <fstream>
     #include <cmath>
 
     using namespace std;
@@ -215,9 +216,16 @@
     }
 
     void border(Picture& img) {
+
         int thickness, y = 0, x = 0;
         cout << "Enter the border thickness" << endl;
         cin >> thickness;
+
+        if (thickness <= 0 || thickness > img.W || thickness > img.H) {
+            cout << "Invalid thickness" << endl;
+            return;
+        }
+
         while (y < img.H) {
             x = 0;
             while (x < img.W) {
@@ -419,6 +427,13 @@
 
 
     void crop(Picture& img, int start_x, int start_y, int end_x, int end_y) {
+
+        if ((start_x < 0 || start_y < 0) || (end_x > img.W || end_y > img.H) || (start_x >= end_x || start_y >= end_y) ) {
+            cout << "Invalid crop coordinates" << endl;
+            return;
+        }
+
+
 
         int new_H, new_W;
         int y = 0, x = 0;
@@ -1137,6 +1152,128 @@
 
 
 
+    void open_bmp(Picture& img) {
+        int bytes, x, y, padding, k;
+        int width, height, pixelOffset;
+        int top, bottom;
+        unsigned char temp;
+        char filename[100];
+        char data[54];
+
+        cout << "Enter BMP filename: ";
+        cin >> filename;
+
+        ifstream file(filename, ios::in | ios::binary);
+        if (!file) {
+            cout << "Error opening file" << endl;
+            return;
+        }
+
+        file.read(data, 54);
+        bytes = file.gcount();
+
+        if (bytes < 54) {
+            cout << "BMP header could not be read" << endl;
+            file.close();
+            return;
+        }
+
+        if (data[0] != 0x42 || data[1] != 0x4D) {
+            cout << "Not a BMP file" << endl;
+            file.close();
+            return;
+        }
+
+        if (data[28] != 0x18 || data[29] != 0) {
+            cout << "Only 24-bit BMP files supported" << endl;
+            file.close();
+            return;
+        }
+
+        width = *((int*)&data[18]);
+        height = *((int*)&data[22]);
+        pixelOffset = *((int*)&data[10]);
+
+        if (pixelOffset != 54) {
+            cout << "Unsupported pixel offset" << endl;
+            file.close();
+            return;
+        }
+
+        if (width <= 0 || height <= 0 ||
+            width > 1000 || height > 1000) {
+            cout << "Invalid image dimensions" << endl;
+            file.close();
+            return;
+        }
+
+        padding = 0;
+
+        if ((width * 3) % 4 != 0) {
+            padding = 4 - ((width * 3) % 4);
+        }
+
+        y = 0;
+        while (y < height) {
+            file.read((char*)img.pic[y], 3 * width);
+            if (!file) {
+                cout << "Error reading pixel data" << endl;
+                file.close();
+                return;
+            }
+
+            file.ignore(padding);
+            if (!file) {
+                cout << "Error reading BMP padding" << endl;
+                file.close();
+                return;
+            }
+            y++;
+        }
+
+        file.close();
+
+        top = 0;
+        bottom = height - 1;
+
+        while (top < bottom) {
+            x = 0;
+            while (x < width) {
+                k = 0;
+                while (k < 3) {
+                    temp = img.pic[top][x][k];
+                    img.pic[top][x][k] = img.pic[bottom][x][k];
+                    img.pic[bottom][x][k] = temp;
+                    k++;
+                }
+                x++;
+            }
+            top++;
+            bottom--;
+        }
+
+        y = 0;
+        while (y < height) {
+            x = 0;
+            while (x < width) {
+                temp = img.pic[y][x][0];
+                img.pic[y][x][0] = img.pic[y][x][2];
+                img.pic[y][x][2] = temp;
+                x++;
+            }
+            y++;
+        }
+        img.W = width;
+        img.H = height;
+        cout << "Image loaded successfully!" << endl;
+    }
+
+
+
+
+
+
+
 
 
 
@@ -1184,7 +1321,7 @@
             }
 
             // is_mouse_left_down: true in EVERY frame while the button is held
-            if (is_mouse_left_down()) {
+            if (is_mouse_left_down() && !circle_mode) {
                 Position pos = get_mouse_pos();
 
                 // 5x5 patch (25 pixels around cursor), clamped to image bounds
@@ -1263,65 +1400,87 @@
                 cout << "                                         " << endl;
                 cout << ":-:-----------------------------------:-:" << endl;
                 cin >> input;
+
                 if (input == 1) {
                     stretch(img);
                 }
-                /*else if (choice == 2) {
+                else if (input == 2) {
                     scale(img);
                 }
-                else if (choice == 3) {
-                    crop(img);
+                else if (input == 3) {
+                    int sx, sy, ex, ey;
+                    cout << "Enter start X and Y: ";
+                    cin >> sx >> sy;
+                    cout << "Enter end X and Y: ";
+                    cin >> ex >> ey;
+                    crop(img, sx, sy, ex, ey);
                 }
-                else if (choice == 4) {
+                else if (input == 4) {
                     border(img);
                 }
-                else if (choice == 5) {
+                else if (input == 5) {
                     frame(img);
                 }
-                else if (choice == 6) {
+                else if (input == 6) {
                     mirror(img);
                 }
-                else if (choice == 7) {
+                else if (input == 7) {
                     text(img);
                 }
-                else if (choice == 8) {
-                    shape(img);
+                else if (input == 8) {
+                    int cx, cy, radius, sides;
+                    cout << "Enter center X, center Y, radius and sides: ";
+                    cin >> cx >> cy >> radius >> sides;
+                    shape(img, cx, cy, radius, sides);
                 }
-                else if (choice == 9) {
-                    rectangle(img);
+                else if (input == 9) {
+                    int sx, sy, ex, ey;
+                    cout << "Enter start X and Y: ";
+                    cin >> sx >> sy;
+                    cout << "Enter end X and Y: ";
+                    cin >> ex >> ey;
+                    rectangle(img, sx, sy, ex, ey);
                 }
-                else if (choice == 10) {
-                    circle(img);
+                else if (input == 10) {
+                    circle_mode = true;
                 }
-                else if (choice == 11) {
-                    triangle(img);
+                else if (input == 11) {
+                    int x1, y1, x2, y2, x3, y3;
+                    cout << "Enter three points (x1 y1), (x2 y2),(x3 y3) : ";
+                    cin >> x1 >> y1 >> x2 >> y2 >> x3 >> y3;
+                    triangle(img, x1, y1, x2, y2, x3, y3);
                 }
-                else if (choice == 12) {
-                    arc(img);
+                else if (input == 12) {
+                    int cx, cy, radius, angle;
+                    cout << "Enter center X, center Y, radius and angle: ";
+                    cin >> cx >> cy >> radius >> angle;
+                    arc(img, cx, cy, radius, angle);
                 }
-                else if (choice == 13) {
-                    line(img);
+                else if (input == 13) {
+                    int x1, y1, x2, y2;
+                    cout << "Enter two points (x y): ";
+                    cin >> x1 >> y1 >> x2 >> y2;
+                    line(img, x1, y1, x2, y2);
                 }
-                else if (choice == 14) {
+                else if (input == 14) {
                     int number = read_number();
                     cout << "You entered: " << number << endl;
                 }
-                else if (choice == 15) {
+                else if (input == 15) {
                     tint(img);
                 }
-                else if (choice == 16) {
+                else if (input == 16) {
                     grey(img);
                 }
-                else if (choice == 17) {
+                else if (input == 17) {
                     red(img);
                 }
-                else if (choice == 18) {
+                else if (input == 18) {
                     open_bmp(img);
                 }
                 else {
                     cout << "Invalid choice" << endl;
-                }*/
-        
+                }
             }
         }
 
